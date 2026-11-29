@@ -5,7 +5,7 @@
 ## 🔗 Полезные ссылки проекта
 * **Таск-трекер:** [Yougile](https://ru.yougile.com/team/4df4d0163eb2/QuizBox)
 * **Техническое задание (ГОСТ 19.201-78):** [ТЗ](https://disk.yandex.ru/i/BG1FIfKZS-Rxtw)
-* **Основной отчет «Разработка продукта»:** [Файл отчета](https://yandex.ru](https://disk.yandex.ru/i/wdujjBBFI6KcZQ)
+* **Основной отчет «Разработка продукта»:** [Файл отчета](https://disk.yandex.ru/i/wdujjBBFI6KcZQ)
 * **Документация БД:** [Схема БД и миграции FR-01](docs/FR-01-database.md)
 
 ## 👥 Команда проекта (ЯГТУ, 09.03.02)
