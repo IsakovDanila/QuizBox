@@ -1,13 +1,19 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from .network import local_ipv4_addresses
 from .quiz_api import router as quiz_router
 from .gameplay_api import router as gameplay_router
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -32,9 +38,9 @@ app = FastAPI(
 app.include_router(quiz_router)
 app.include_router(gameplay_router)
 
-@app.get("/")
-async def root() -> dict[str, str]:
-    return {"service": "QuizBox local server", "docs": "/docs"}
+@app.get("/", include_in_schema=False)
+async def root() -> RedirectResponse:
+    return RedirectResponse(url="/participant.html")
 
 
 @app.get("/api/health")
@@ -51,3 +57,7 @@ async def network_info() -> dict[str, Any]:
         "base_urls": [f"http://{address}:8000" for address in addresses],
         "source": "auto",
     }
+
+
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
