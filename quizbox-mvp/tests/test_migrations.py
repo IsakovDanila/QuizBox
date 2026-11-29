@@ -14,41 +14,42 @@ class DatabaseMigrationTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.directory = Path(temp.name)
         self.database = self.directory / "test.sqlite3"
-        self.assertEqual(migrate(self.database), 1)
+        self.version = len(list(MIGRATIONS_DIRECTORY.glob("*.sql")))
+        self.assertEqual(migrate(self.database), self.version)
 
     def test_rerun_keeps_existing_data(self):
         with closing(sqlite3.connect(self.database)) as connection:
             with connection:
                 connection.execute("INSERT INTO quizzes (title) VALUES ('First quiz')")
-            self.assertEqual(migrate(self.database), 1)
+            self.assertEqual(migrate(self.database), self.version)
             self.assertEqual(
                 connection.execute("SELECT title FROM quizzes").fetchall(),
                 [("First quiz",)],
             )
-            self.assertEqual(connection.execute("PRAGMA user_version").fetchone(), (1,))
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone(), (self.version,))
 
     def test_failed_upgrade_rolls_back_schema_and_version(self):
         migrations = self.directory / "migrations"
         shutil.copytree(MIGRATIONS_DIRECTORY, migrations)
-        second = migrations / "002_example.sql"
+        second = migrations / f"{self.version + 1:03d}_example.sql"
         second.write_text(
             "CREATE TABLE extras (id INTEGER PRIMARY KEY);\n"
             "INSERT INTO missing_table VALUES (1);\n",
             encoding="utf-8",
         )
 
-        with self.assertRaisesRegex(ValueError, "002_example.sql"):
+        with self.assertRaisesRegex(ValueError, second.name):
             migrate(self.database, migrations)
 
         with closing(sqlite3.connect(self.database)) as connection:
-            self.assertEqual(connection.execute("PRAGMA user_version").fetchone(), (1,))
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone(), (self.version,))
             self.assertIsNone(connection.execute(
                 "SELECT name FROM sqlite_schema WHERE name = 'extras'"
             ).fetchone())
 
         second.write_text("CREATE TABLE extras (id INTEGER PRIMARY KEY);", encoding="utf-8")
-        self.assertEqual(migrate(self.database, migrations), 2)
-        self.assertEqual(migrate(self.database, migrations), 2)
+        self.assertEqual(migrate(self.database, migrations), self.version + 1)
+        self.assertEqual(migrate(self.database, migrations), self.version + 1)
 
     def test_answers_require_matching_quiz_session_participant_and_option(self):
         with closing(sqlite3.connect(self.database)) as connection:

@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from .network import local_ipv4_addresses
 from .quiz_api import router as quiz_router
+from .gameplay_api import router as gameplay_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,6 +30,7 @@ app = FastAPI(
 )
 
 app.include_router(quiz_router)
+app.include_router(gameplay_router)
 
 @app.get("/")
 async def root() -> dict[str, str]:
