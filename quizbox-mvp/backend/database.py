@@ -40,13 +40,16 @@ def initialize_database() -> int:
 
 
 @contextmanager
-def connection() -> Iterator[sqlite3.Connection]:
+def connection(*, write: bool = False) -> Iterator[sqlite3.Connection]:
     initialize_database()
     conn = sqlite3.connect(str(DB_PATH), timeout=10, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 10000")
     try:
+        # Writers lock before validation so another request cannot change the
+        # session or record an answer between the check and the update.
+        conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         yield conn
         conn.commit()
     except Exception:

@@ -126,7 +126,7 @@ def create_quiz(payload: QuizCreate) -> dict[str, Any]:
     title = payload.title.strip()
     if not title:
         raise HTTPException(status_code=422, detail="Название викторины не может быть пустым.")
-    with connection() as conn:
+    with connection(write=True) as conn:
         cursor = conn.execute("INSERT INTO quizzes (title) VALUES (?)", (title,))
         return _quiz_summary(conn, _get_quiz(conn, cursor.lastrowid))
 
@@ -149,7 +149,7 @@ def update_quiz(quiz_id: int, payload: QuizUpdate) -> dict[str, Any]:
     title = payload.title.strip()
     if not title:
         raise HTTPException(status_code=422, detail="Название викторины не может быть пустым.")
-    with connection() as conn:
+    with connection(write=True) as conn:
         _get_quiz(conn, quiz_id)
         conn.execute("UPDATE quizzes SET title = ? WHERE id = ?", (title, quiz_id))
         return _quiz_summary(conn, _get_quiz(conn, quiz_id))
@@ -158,7 +158,7 @@ def update_quiz(quiz_id: int, payload: QuizUpdate) -> dict[str, Any]:
 @router.delete("/quizzes/{quiz_id}")
 def delete_quiz(quiz_id: int) -> dict[str, bool]:
     try:
-        with connection() as conn:
+        with connection(write=True) as conn:
             cursor = conn.execute("DELETE FROM quizzes WHERE id = ?", (quiz_id,))
             if cursor.rowcount == 0:
                 raise HTTPException(status_code=404, detail="Викторина не найдена.")
@@ -176,7 +176,7 @@ def add_question(quiz_id: int, payload: QuestionInput) -> dict[str, Any]:
     options = _normalized_options(payload)
     if not prompt:
         raise HTTPException(status_code=422, detail="Текст вопроса не может быть пустым.")
-    with connection() as conn:
+    with connection(write=True) as conn:
         _get_quiz(conn, quiz_id)
         _ensure_quiz_editable(conn, quiz_id)
         position = conn.execute(
@@ -198,7 +198,7 @@ def update_question(quiz_id: int, question_id: int, payload: QuestionInput) -> d
     options = _normalized_options(payload)
     if not prompt:
         raise HTTPException(status_code=422, detail="Текст вопроса не может быть пустым.")
-    with connection() as conn:
+    with connection(write=True) as conn:
         _get_quiz(conn, quiz_id)
         _ensure_quiz_editable(conn, quiz_id)
         question = conn.execute(
@@ -229,7 +229,7 @@ def update_question(quiz_id: int, question_id: int, payload: QuestionInput) -> d
 
 @router.delete("/quizzes/{quiz_id}/questions/{question_id}")
 def delete_question(quiz_id: int, question_id: int) -> dict[str, bool]:
-    with connection() as conn:
+    with connection(write=True) as conn:
         _get_quiz(conn, quiz_id)
         _ensure_quiz_editable(conn, quiz_id)
         cursor = conn.execute(
@@ -242,7 +242,7 @@ def delete_question(quiz_id: int, question_id: int) -> dict[str, bool]:
 
 @router.post("/quizzes/{quiz_id}/sessions", status_code=status.HTTP_201_CREATED)
 def create_session(quiz_id: int) -> dict[str, Any]:
-    with connection() as conn:
+    with connection(write=True) as conn:
         quiz = _get_quiz(conn, quiz_id)
         for attempt in range(50):
             code = _unique_code(conn)
@@ -284,7 +284,7 @@ def get_session(session_id: int) -> dict[str, Any]:
 
 @router.post("/sessions/{session_id}/regenerate-code")
 def regenerate_code(session_id: int) -> dict[str, Any]:
-    with connection() as conn:
+    with connection(write=True) as conn:
         session = _get_session(conn, session_id)
         if session["status"] != "waiting":
             raise HTTPException(status_code=409, detail="Код можно менять только до начала сессии.")
@@ -295,7 +295,7 @@ def regenerate_code(session_id: int) -> dict[str, Any]:
 
 @router.post("/sessions/{session_id}/start")
 def start_session(session_id: int) -> dict[str, Any]:
-    with connection() as conn:
+    with connection(write=True) as conn:
         session = _get_session(conn, session_id)
         if session["status"] != "waiting":
             raise HTTPException(status_code=409, detail="Начать можно только ожидающую сессию.")
@@ -321,7 +321,7 @@ def start_session(session_id: int) -> dict[str, Any]:
 
 @router.post("/sessions/{session_id}/finish")
 def finish_session(session_id: int) -> dict[str, Any]:
-    with connection() as conn:
+    with connection(write=True) as conn:
         session = _get_session(conn, session_id)
         if session["status"] != "finished":
             conn.execute("UPDATE game_sessions SET status = 'finished' WHERE id = ?", (session_id,))
