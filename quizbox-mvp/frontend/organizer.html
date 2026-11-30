@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>QuizBox · Организатор</title>
+    <link rel="stylesheet" href="/css/organizer.css" />
+    <script src="/js/organizer.js" defer></script>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <a class="brand" href="/organizer"
+        ><span class="brand-icon">Q</span>QuizBox</a
+      >
+      <span class="workspace-label">КАБИНЕТ ОРГАНИЗАТОРА</span>
+      <div class="sidebar-title">
+        <h2>Мои викторины</h2>
+        <button
+          id="new-quiz"
+          class="icon-button"
+          aria-label="Создать викторину"
+        >
+          +
+        </button>
+      </div>
+      <nav id="quiz-list" aria-label="Викторины">
+        <p class="muted">Загружаем викторины…</p>
+      </nav>
+      <div class="connection-card">
+        <span class="online-dot"></span><strong>Локальный сервер</strong>
+        <p id="network-status" class="muted">Определяем IP…</p>
+        <label for="server-address">Адрес для участников</label
+        ><select id="server-address"></select>
+        <p class="muted small">Подключите устройства к одной сети Wi-Fi.</p>
+      </div>
+      <a
+        class="participant-link"
+        href="/participant.html"
+        target="_blank"
+        rel="noopener"
+        >Открыть экран участника ↗</a
+      >
+    </aside>
+    <main>
+      <header class="topbar">
+        <span>Рабочее пространство / Викторины</span
+        ><span class="local-label">● Всё хранится на этом устройстве</span>
+      </header>
+      <div id="notice" role="status" aria-live="polite" hidden></div>
+      <section id="welcome" class="welcome" hidden>
+        <div class="eyebrow">QUIZBOX ДЛЯ ПРЕПОДАВАТЕЛЯ</div>
+        <h1>Хорошие вопросы.<br />Живое занятие.</h1>
+        <p>
+          Соберите викторину, пригласите участников<br />и запустите игру в
+          вашей локальной сети.
+        </p>
+        <button id="welcome-create" class="primary">+ Создать викторину</button>
+        <div class="welcome-flow">
+          <span>Создайте вопросы</span><span>→</span
+          ><span>Поделитесь кодом</span><span>→</span><span>Начните игру</span>
+        </div>
+      </section>
+      <section id="editor" hidden>
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">КОНСТРУКТОР ВИКТОРИНЫ</div>
+            <h1 id="quiz-heading"></h1>
+            <p id="quiz-meta" class="muted"></p>
+          </div>
+          <button id="publish" class="primary">Опубликовать ↗</button>
+        </div>
+        <div class="editor-grid">
+          <div>
+            <form id="title-form" class="card title-card">
+              <label for="quiz-title">Название викторины</label>
+              <div class="input-action">
+                <input
+                  id="quiz-title"
+                  required
+                  maxlength="200"
+                  autocomplete="off"
+                /><button type="submit" class="secondary">
+                  Сохранить название
+                </button>
+              </div>
+            </form>
+            <div id="locked-notice" class="info" hidden>
+              Викторина уже опубликована. Вопросы сохранены для истории игр.
+              Можно запустить новую сессию с теми же вопросами.
+            </div>
+            <div class="section-heading">
+              <h2>Вопросы <span id="question-count" class="count"></span></h2>
+              <button id="add-question" class="text-button">
+                + Добавить вопрос
+              </button>
+            </div>
+            <div id="questions"></div>
+            <form id="question-form" class="card question-form" hidden>
+              <div class="section-heading">
+                <h2 id="question-form-title">Новый вопрос</h2>
+                <button id="cancel-question" type="button" class="text-button">
+                  Отмена
+                </button>
+              </div>
+              <label for="question-prompt">Текст вопроса</label
+              ><textarea
+                id="question-prompt"
+                placeholder="Например, какая планета ближе всего к Солнцу?"
+                required
+                maxlength="2000"
+                rows="3"
+              ></textarea>
+              <div class="options-label">
+                <label>Варианты ответа</label
+                ><span class="muted small">Отметьте один правильный</span>
+              </div>
+              <div id="option-fields"></div>
+              <button id="add-option" type="button" class="text-button">
+                + Ещё вариант
+              </button>
+              <div class="question-footer">
+                <label for="question-points"
+                  >Баллы за верный ответ
+                  <input
+                    id="question-points"
+                    type="number"
+                    value="1"
+                    min="1"
+                    max="100000"
+                    step="1"
+                    required /></label
+                ><button type="submit" class="primary">Сохранить вопрос</button>
+              </div>
+            </form>
+            <div class="section-heading sessions-heading">
+              <h2>Игровые сессии</h2>
+              <button id="refresh-sessions" class="text-button">
+                Обновить
+              </button>
+            </div>
+            <div id="sessions"></div>
+          </div>
+          <aside class="guide card">
+            <span class="eyebrow">ПЕРЕД ЗАПУСКОМ</span>
+            <h2>Всё готово к игре?</h2>
+            <div class="check-row">
+              <span id="check-questions">○</span>
+              <p>Добавлен хотя бы один вопрос</p>
+            </div>
+            <div class="check-row">
+              <span id="check-options">○</span>
+              <p>У каждого вопроса есть варианты и один верный ответ</p>
+            </div>
+            <hr />
+            <p class="muted">
+              Публикация откроет зал ожидания с QR-кодом. Запустите игру, когда
+              участники подключатся.
+            </p>
+            <div class="summary">
+              <span>Вопросов</span><strong id="summary-count">0</strong
+              ><span>Всего баллов</span><strong id="summary-points">0</strong>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <dialog id="create-dialog">
+      <form id="create-form">
+        <div class="section-heading">
+          <h2>Новая викторина</h2>
+          <button
+            type="button"
+            id="close-create"
+            class="icon-button"
+            aria-label="Закрыть"
+          >
+            ×
+          </button>
+        </div>
+        <p class="muted">
+          Начните с названия. Вопросы добавим следующим шагом.
+        </p>
+        <label for="new-title">Название</label
+        ><input
+          id="new-title"
+          required
+          maxlength="200"
+          placeholder="Например, Солнечная система"
+          autocomplete="off"
+        />
+        <p id="create-error" class="error" role="alert" hidden></p>
+        <button class="primary full" type="submit">Создать викторину</button>
+      </form>
+    </dialog>
+    <dialog id="session-dialog" class="session-dialog">
+      <div class="section-heading">
+        <span id="session-status" class="status-pill"></span
+        ><button id="close-session" class="icon-button" aria-label="Закрыть">
+          ×
+        </button>
+      </div>
+      <h2 id="session-title"></h2>
+      <p class="muted">Отсканируйте QR-код или откройте адрес и введите код.</p>
+      <div class="invite">
+        <img
+          id="session-qr"
+          alt="QR-код подключения к викторине"
+          width="200"
+          height="200"
+        />
+        <div>
+          <span class="eyebrow">КОД ВХОДА</span
+          ><strong id="join-code" class="join-code"></strong
+          ><a id="join-link" target="_blank" rel="noopener"></a
+          ><button id="copy-link" class="text-button">Копировать ссылку</button>
+        </div>
+      </div>
+      <p id="session-warning" class="info" hidden></p>
+      <div class="lobby-info">
+        <strong id="participant-count">Участников — 0</strong
+        ><span id="lobby-status" class="muted" role="status"></span>
+      </div>
+      <p id="session-error" class="error" role="alert" hidden></p>
+      <div class="session-actions">
+        <button id="regenerate-code" class="secondary">Сменить код</button
+        ><button id="start-session" class="primary">Начать игру →</button
+        ><button id="finish-session" class="danger" hidden>
+          Завершить игру
+        </button>
+      </div>
+    </dialog>
+  </body>
+</html>
