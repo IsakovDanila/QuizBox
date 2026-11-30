@@ -566,8 +566,9 @@
   async function boot() {
     bindEvents();
     const saved = loadStoredSession();
-    if (!saved || !saved.participantId || !saved.token) {
-      showJoin();
+    const inviteCode = new URLSearchParams(window.location.search).get('code') || '';
+    if (!saved || !saved.participantId || !saved.token || (inviteCode && inviteCode !== saved.joinCode)) {
+      showJoin(inviteCode);
       return;
     }
 
