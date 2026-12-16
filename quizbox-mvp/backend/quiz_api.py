@@ -315,7 +315,10 @@ def start_session(session_id: int) -> dict[str, Any]:
                 status_code=409,
                 detail="У каждого вопроса должно быть минимум два варианта и один правильный.",
             )
-        conn.execute("UPDATE game_sessions SET status = 'active' WHERE id = ?", (session_id,))
+        conn.execute(
+            "UPDATE game_sessions SET status = 'active', started_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (session_id,),
+        )
         return _session_details(conn, _get_session(conn, session_id))
 
 

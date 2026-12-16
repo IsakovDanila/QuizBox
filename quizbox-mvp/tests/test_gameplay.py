@@ -190,6 +190,61 @@ class GameplayTests(unittest.TestCase):
         ).json()
         self.assertEqual((result["score"], result["answered_count"]), (3, 1))
 
+    def test_summary_percent_completion_time_and_live_updates(self):
+        self.start()
+        self.answer(0)
+        initial = self.client.get(self.base + "/results").json()
+        self.assertEqual(initial["completed_count"], 0)
+        self.assertIsNone(initial["results"][0]["elapsed_seconds"])
+        self.answer(1, correct=False)
+        # Waiting in the lobby must not count towards playing time.
+        with database.connection(write=True) as conn:
+            conn.execute("UPDATE game_sessions SET started_at = '2026-01-01 12:00:00' WHERE id = ?",
+                         (self.session["id"],))
+            conn.execute("UPDATE participants SET joined_at = '2026-01-01 11:00:00' WHERE id = ?",
+                         (self.participant["participant_id"],))
+            conn.execute("UPDATE answers SET submitted_at = '2026-01-01 12:01:15' WHERE participant_id = ?",
+                         (self.participant["participant_id"],))
+        result = self.client.get(self.base + "/results").json()
+        self.assertEqual(result["completed_count"], 1)
+        row = result["results"][0]
+        self.assertEqual((row["score"], row["correct_percent"], row["elapsed_seconds"]), (3, 50.0, 75))
+        # Percent is based on question count, not the differently weighted score.
+        self.client.post(self.base + "/finish").raise_for_status()
+        self.assertEqual(self.client.get(self.base + "/results").json()["results"], result["results"])
+        with database.connection(write=True) as conn:
+            conn.execute("UPDATE participants SET joined_at = '2026-01-01 12:01:00' WHERE id = ?",
+                         (self.participant["participant_id"],))
+        self.assertEqual(self.client.get(self.base + "/results").json()["results"][0]["elapsed_seconds"], 15)
+        with database.connection(write=True) as conn:
+            conn.execute("UPDATE game_sessions SET started_at = NULL WHERE id = ?", (self.session["id"],))
+        self.assertIsNone(self.client.get(self.base + "/results").json()["results"][0]["elapsed_seconds"])
+
+    def test_finished_with_no_answers_does_not_count_as_completed(self):
+        self.start()
+        self.client.post(self.base + "/finish").raise_for_status()
+        result = self.client.get(self.base + "/results").json()
+        self.assertEqual(result["completed_count"], 0)
+        self.assertEqual(result["results"][0]["correct_percent"], 0)
+        self.assertFalse(result["results"][0]["completed"])
+        self.assertIsNone(result["results"][0]["elapsed_seconds"])
+
+    def test_completed_zero_score_is_included_and_empty_quiz_has_no_percentage_error(self):
+        self.start()
+        self.answer(0, correct=False)
+        self.answer(1, correct=False)
+        result = self.client.get(self.base + "/results").json()
+        self.assertEqual(result["completed_count"], 1)
+        self.assertEqual(result["results"][0]["score"], 0)
+        self.assertEqual(result["results"][0]["correct_percent"], 0)
+        self.assertIsNotNone(result["results"][0]["elapsed_seconds"])
+        quiz = self.client.post("/api/quizzes", json={"title": "Empty"}).json()
+        session = self.client.post(f"/api/quizzes/{quiz['id']}/sessions").json()
+        self.client.post(f"/api/sessions/{session['id']}/join", json={"display_name": "Test"}).raise_for_status()
+        empty = self.client.get(f"/api/sessions/{session['id']}/results").json()
+        self.assertEqual(empty["completed_count"], 0)
+        self.assertEqual(empty["results"][0]["correct_percent"], 0)
+
     def test_six_participants_can_answer_concurrently(self):
         self.start()
         participants = [self.participant] + [self.join(f"Player {i}") for i in range(5)]
@@ -257,13 +312,14 @@ class UpgradeTests(unittest.TestCase):
                            (quiz_id, session_id, participant_id, question_id, option_id, awarded_points)
                            VALUES (1, 1, 1, 1, 1, 1);"""
                 )
-            self.assertEqual(migrate(path), 2)
-            self.assertEqual(migrate(path), 2)
+            self.assertEqual(migrate(path), 3)
+            self.assertEqual(migrate(path), 3)
             with closing(sqlite3.connect(path)) as conn:
                 self.assertEqual(conn.execute("SELECT awarded_points FROM answers").fetchall(), [(1,)])
                 self.assertEqual(conn.execute("SELECT display_name, token_hash FROM participants").fetchall(),
                                  [("Old", None)])
                 self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+                self.assertEqual(conn.execute("SELECT started_at FROM game_sessions").fetchall(), [(None,)])
 
 
 if __name__ == "__main__":
