@@ -221,6 +221,27 @@
         <strong id="participant-count">Участников — 0</strong
         ><span id="lobby-status" class="muted" role="status"></span>
       </div>
+      <section aria-labelledby="results-heading">
+        <div class="section-heading">
+          <h2 id="results-heading">Результаты участников</h2>
+          <button id="refresh-results" class="text-button">Обновить</button>
+        </div>
+        <p id="results-summary" class="muted small" role="status"></p>
+        <p class="muted small">Процент верных ответов рассчитан от всех вопросов викторины.
+          Время — от старта игры (для вошедших позже — от входа) до последнего ответа.</p>
+        <div class="results-scroll" tabindex="0" role="region" aria-label="Результаты участников">
+          <table class="results-table">
+            <caption class="muted small">Итоги текущей игровой сессии</caption>
+            <thead><tr>
+              <th scope="col">Место</th><th scope="col">Участник</th>
+              <th scope="col">Баллы</th><th scope="col">Верно</th>
+              <th scope="col">Время</th><th scope="col">Статус</th>
+            </tr></thead>
+            <tbody id="results-body"></tbody>
+          </table>
+        </div>
+        <p id="results-empty" class="empty">Загружаем результаты…</p>
+      </section>
       <p id="session-error" class="error" role="alert" hidden></p>
       <div class="session-actions">
         <button id="regenerate-code" class="secondary">Сменить код</button

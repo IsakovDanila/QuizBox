@@ -347,6 +347,35 @@
     $("start-session").hidden = session.status !== "waiting";
     $("finish-session").hidden = session.status !== "active";
   }
+  function renderResults(result) {
+    $("results-summary").textContent =
+      `Завершили — ${result.completed_count} из ${result.participant_count}`;
+    const body = $("results-body");
+    body.replaceChildren();
+    const rows = [...result.results].sort(
+      (a, b) => Number(b.completed) - Number(a.completed) || b.score - a.score || a.participant_id - b.participant_id,
+    );
+    let rank = 0;
+    let previousScore = null;
+    rows.forEach((participant, index) => {
+      if (participant.completed && participant.score !== previousScore) rank = index + 1;
+      if (participant.completed) previousScore = participant.score;
+      const row = node("tr", participant.completed ? "completed" : "");
+      const seconds = participant.elapsed_seconds;
+      const duration = seconds == null ? "—" :
+        `${Math.floor(seconds / 3600).toString().padStart(2, "0")}:${Math.floor(seconds / 60 % 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
+      const status = participant.completed ? "Завершил" :
+        result.status === "finished" ? "Не завершил" :
+        result.status === "waiting" ? "Ожидает старта" : "Проходит";
+      [participant.completed ? rank : "—", participant.display_name,
+        `${participant.score} / ${result.max_score}`,
+        `${participant.correct_percent.toLocaleString("ru-RU")} % (${participant.correct_count}/${result.total_questions})`,
+        duration, status].forEach((value) => row.append(node("td", "", value)));
+      body.append(row);
+    });
+    $("results-empty").hidden = rows.length > 0;
+    $("results-empty").textContent = "Пока никто не подключился. Здесь появятся результаты участников.";
+  }
   async function pollSession() {
     if (!$("session-dialog").open || state.polling) return;
     const id = state.session.id;
@@ -366,8 +395,10 @@
         `Участников — ${result.participant_count}`;
       $("lobby-status").textContent = "Обновляется автоматически";
       renderSession();
+      renderResults(result);
     } catch (error) {
-      $("lobby-status").textContent = error.message;
+      if (epoch === state.sessionEpoch && $("session-dialog").open)
+        $("lobby-status").textContent = error.message + " Повторим автоматически через 3 секунды.";
     } finally {
       state.polling = false;
     }
@@ -378,6 +409,11 @@
     $("copy-link").textContent = "Копировать ссылку";
     $("session-error").hidden = true;
     $("participant-count").textContent = "Загружаем участников…";
+    $("results-body").replaceChildren();
+    $("results-summary").textContent = "";
+    $("lobby-status").textContent = "";
+    $("results-empty").hidden = false;
+    $("results-empty").textContent = "Загружаем результаты…";
     renderSession();
     updateInvite();
     if (!$("session-dialog").open) $("session-dialog").showModal();
@@ -490,6 +526,11 @@
   );
   $("session-dialog").addEventListener("close", () => {
     clearInterval(state.pollTimer);
+    state.sessionEpoch += 1;
+  });
+  $("refresh-results").addEventListener("click", pollSession);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) pollSession();
   });
   $("server-address").addEventListener("change", updateInvite);
   $("session-qr").addEventListener("error", () => {

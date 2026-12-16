@@ -213,9 +213,14 @@ def session_results(session_id: int) -> dict[str, Any]:
             """SELECT p.id AS participant_id, p.display_name,
                       COUNT(a.id) AS answered_count,
                       COALESCE(SUM(a.awarded_points > 0), 0) AS correct_count,
-                      COALESCE(SUM(a.awarded_points), 0) AS score
+                      COALESCE(SUM(a.awarded_points), 0) AS score,
+                      CASE WHEN s.started_at IS NOT NULL THEN
+                          MAX(0, CAST(strftime('%s', MAX(a.submitted_at)) AS INTEGER)
+                            - CAST(strftime('%s', MAX(p.joined_at, s.started_at)) AS INTEGER))
+                      END AS elapsed_seconds
                FROM participants p LEFT JOIN answers a
                  ON a.session_id = p.session_id AND a.participant_id = p.id
+               JOIN game_sessions s ON s.id = p.session_id
                WHERE p.session_id = ?
                GROUP BY p.id ORDER BY score DESC, p.id""",
             (session_id,),
@@ -230,12 +235,18 @@ def session_results(session_id: int) -> dict[str, Any]:
             results.append({
                 **dict(row),
                 "rank": rank,
+                "correct_percent": round(100 * row["correct_count"] / totals["total"], 1)
+                    if totals["total"] else 0,
                 "completed": totals["total"] > 0 and row["answered_count"] == totals["total"],
             })
+            # Only a final duration is meaningful in the summary table.
+            if not results[-1]["completed"]:
+                results[-1]["elapsed_seconds"] = None
         return {
             **_session_details(conn, session),
             "total_questions": totals["total"],
             "max_score": totals["max_score"],
             "participant_count": len(results),
+            "completed_count": sum(row["completed"] for row in results),
             "results": results,
         }

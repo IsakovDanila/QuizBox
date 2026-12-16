@@ -541,8 +541,18 @@ dialog p {
   font-size: 13px;
 }
 .session-dialog {
-  max-width: 620px;
+  max-width: 900px;
 }
+.results-scroll { overflow-x: auto; margin: 16px 0; }
+.results-table { width: 100%; border-collapse: collapse; text-align: left; }
+.results-table caption { text-align: left; padding-bottom: 12px; }
+.results-table th, .results-table td {
+  padding: 14px 12px; border-bottom: 1px solid var(--line); font-size: 12px;
+}
+.results-table th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+.results-table td { white-space: nowrap; }
+.results-table td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; min-width: 130px; }
+.results-table tr.completed td:last-child { color: var(--green); }
 .invite {
   display: flex;
   gap: 30px;
