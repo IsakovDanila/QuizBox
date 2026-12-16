@@ -12,7 +12,6 @@ from fastapi.staticfiles import StaticFiles
 from .network import resolve_startup_addresses
 from .quiz_api import router as quiz_router
 from .gameplay_api import router as gameplay_router
-from .organizer_api import router as organizer_router
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -39,12 +38,6 @@ app = FastAPI(
 
 app.include_router(quiz_router)
 app.include_router(gameplay_router)
-app.include_router(organizer_router)
-
-
-@app.get("/organizer", include_in_schema=False)
-async def organizer() -> RedirectResponse:
-    return RedirectResponse(url="/organizer.html")
 
 @app.get("/", include_in_schema=False)
 async def root() -> RedirectResponse:
