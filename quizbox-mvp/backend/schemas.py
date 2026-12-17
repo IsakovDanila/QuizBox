@@ -18,6 +18,7 @@ class QuestionOptionInput(BaseModel):
 
 class QuestionInput(BaseModel):
     prompt: str = Field(min_length=1, max_length=2000)
+    explanation: str = Field(default="", max_length=2000)
     points: int = Field(default=1, ge=1, le=100000)
     options: list[QuestionOptionInput] = Field(min_length=2, max_length=10)
 

@@ -173,12 +173,20 @@ def submit_answer(
                     question["id"], payload.option_id, awarded_points,
                 ),
             )
+        explanation = None
+        if awarded_points > 0:
+            question = conn.execute(
+                "SELECT explanation FROM questions WHERE id = ?",
+                (payload.question_id,),
+            ).fetchone()
+            explanation = question["explanation"]
         return {
             **_progress(conn, session, participant),
             "question_id": payload.question_id,
             "option_id": payload.option_id,
             "awarded_points": awarded_points,
             "is_correct": awarded_points > 0,
+            "explanation": explanation,
         }
 
 

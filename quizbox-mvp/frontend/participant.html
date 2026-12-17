@@ -68,7 +68,10 @@
         <p class="points-chip" id="question-points"></p>
         <h1 id="question-prompt"></h1>
         <div class="options" id="question-options" role="group" aria-labelledby="question-prompt"></div>
-        <div class="feedback" id="question-feedback" role="status" aria-live="polite" hidden></div>
+        <div class="feedback" id="question-feedback" role="status" aria-live="polite" hidden>
+          <span id="question-feedback-message"></span>
+          <p id="question-explanation" class="feedback-explanation" hidden></p>
+        </div>
         <p class="form-error" id="question-error" role="alert" hidden></p>
         <button class="btn btn-primary" id="question-submit" type="button" disabled>Ответить</button>
         <button class="btn btn-primary" id="question-next" type="button" hidden>Далее</button>
