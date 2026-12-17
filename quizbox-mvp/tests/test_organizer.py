@@ -28,6 +28,7 @@ class OrganizerTests(unittest.TestCase):
         html = self.client.get("/organizer.html")
         self.assertEqual(html.status_code, 200)
         self.assertIn("Опубликовать", html.text)
+        self.assertIn('id="question-explanation"', html.text)
         for path in ("/css/organizer.css", "/js/organizer.js"):
             self.assertEqual(self.client.get(path).status_code, 200)
         self.assertNotIn("https://", html.text)

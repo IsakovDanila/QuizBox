@@ -178,6 +178,9 @@
         ),
       );
       card.append(top, options);
+      if (question.explanation) {
+        card.append(node("p", "muted small", `Пояснение: ${question.explanation}`));
+      }
       if (!quiz.session_count) {
         const actions = node("div", "question-actions");
         actions.append(
@@ -277,6 +280,7 @@
       ? "Редактирование вопроса"
       : "Новый вопрос";
     $("question-prompt").value = question?.prompt ?? "";
+    $("question-explanation").value = question?.explanation ?? "";
     $("question-points").value = question?.points ?? 1;
     $("option-fields").replaceChildren();
     (
@@ -498,6 +502,7 @@
         (state.editingId ? `/${state.editingId}` : "");
       await api(path, state.editingId ? "PUT" : "POST", {
         prompt,
+        explanation: $("question-explanation").value.trim(),
         points: Number($("question-points").value),
         options,
       });

@@ -60,6 +60,7 @@ def _quiz_details(conn: sqlite3.Connection, quiz: sqlite3.Row) -> dict[str, Any]
                 "prompt": question["prompt"],
                 "position": question["position"],
                 "points": question["points"],
+                "explanation": question["explanation"],
                 "options": [dict(option) for option in options],
             }
         )
@@ -173,6 +174,7 @@ def delete_quiz(quiz_id: int) -> dict[str, bool]:
 @router.post("/quizzes/{quiz_id}/questions", status_code=status.HTTP_201_CREATED)
 def add_question(quiz_id: int, payload: QuestionInput) -> dict[str, Any]:
     prompt = payload.prompt.strip()
+    explanation = payload.explanation.strip()
     options = _normalized_options(payload)
     if not prompt:
         raise HTTPException(status_code=422, detail="Текст вопроса не может быть пустым.")
@@ -184,8 +186,9 @@ def add_question(quiz_id: int, payload: QuestionInput) -> dict[str, Any]:
             (quiz_id,),
         ).fetchone()[0]
         cursor = conn.execute(
-            "INSERT INTO questions (quiz_id, prompt, position, points) VALUES (?, ?, ?, ?)",
-            (quiz_id, prompt, position, payload.points),
+            """INSERT INTO questions (quiz_id, prompt, position, points, explanation)
+               VALUES (?, ?, ?, ?, ?)""",
+            (quiz_id, prompt, position, payload.points, explanation),
         )
         question_id = cursor.lastrowid
         _insert_options(conn, question_id, options)
@@ -195,6 +198,7 @@ def add_question(quiz_id: int, payload: QuestionInput) -> dict[str, Any]:
 @router.put("/quizzes/{quiz_id}/questions/{question_id}")
 def update_question(quiz_id: int, question_id: int, payload: QuestionInput) -> dict[str, Any]:
     prompt = payload.prompt.strip()
+    explanation = payload.explanation.strip()
     options = _normalized_options(payload)
     if not prompt:
         raise HTTPException(status_code=422, detail="Текст вопроса не может быть пустым.")
@@ -207,8 +211,8 @@ def update_question(quiz_id: int, question_id: int, payload: QuestionInput) -> d
         if question is None:
             raise HTTPException(status_code=404, detail="Вопрос не найден.")
         conn.execute(
-            "UPDATE questions SET prompt = ?, points = ? WHERE id = ?",
-            (prompt, payload.points, question_id),
+            "UPDATE questions SET prompt = ?, points = ?, explanation = ? WHERE id = ?",
+            (prompt, payload.points, explanation, question_id),
         )
         conn.execute("DELETE FROM question_options WHERE question_id = ?", (question_id,))
         _insert_options(conn, question_id, options)
@@ -223,6 +227,7 @@ def update_question(quiz_id: int, question_id: int, payload: QuestionInput) -> d
             "prompt": updated["prompt"],
             "position": updated["position"],
             "points": updated["points"],
+            "explanation": updated["explanation"],
             "options": [dict(row) for row in option_rows],
         }
 

@@ -36,6 +36,8 @@
     questionPrompt: byId('question-prompt'),
     questionOptions: byId('question-options'),
     questionFeedback: byId('question-feedback'),
+    questionFeedbackMessage: byId('question-feedback-message'),
+    questionExplanation: byId('question-explanation'),
     questionError: byId('question-error'),
     questionSubmit: byId('question-submit'),
     questionNext: byId('question-next'),
@@ -284,7 +286,9 @@
 
     el.questionFeedback.hidden = true;
     el.questionFeedback.className = 'feedback';
-    el.questionFeedback.textContent = '';
+    el.questionFeedbackMessage.textContent = '';
+    el.questionExplanation.textContent = '';
+    el.questionExplanation.hidden = true;
     hideQuestionError();
     el.questionNext.hidden = true;
     setNextBusy(false);
@@ -310,9 +314,12 @@
 
     el.questionFeedback.hidden = false;
     el.questionFeedback.className = `feedback ${result.isCorrect ? 'is-correct' : 'is-wrong'}`;
-    el.questionFeedback.textContent = result.isCorrect
+    el.questionFeedbackMessage.textContent = result.isCorrect
       ? `Верно! +${pointsLabel(result.awardedPoints)}`
       : 'Неверно. За этот вопрос баллы не начислены.';
+    const explanation = result.isCorrect ? (result.explanation || '').trim() : '';
+    el.questionExplanation.textContent = explanation;
+    el.questionExplanation.hidden = !explanation;
 
     if (state.progress) {
       el.questionScore.textContent = pointsLabel(state.progress.score);
@@ -461,6 +468,7 @@
       state.feedback = {
         isCorrect: Boolean(result.is_correct),
         awardedPoints: result.awarded_points,
+        explanation: result.explanation,
       };
       renderFeedback(state.feedback);
     } catch (error) {

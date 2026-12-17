@@ -29,6 +29,7 @@ class GameplayTests(unittest.TestCase):
                 f"/api/quizzes/{quiz['id']}/questions",
                 json={
                     "prompt": f"Question worth {points} points",
+                    "explanation": f"Explanation for {points} points.",
                     "points": points,
                     "options": [
                         {"label": "Correct", "is_correct": True},
@@ -74,9 +75,13 @@ class GameplayTests(unittest.TestCase):
         ).json()
         self.assertEqual(state["question"]["id"], self.questions[0]["id"])
         self.assertNotIn("is_correct", str(state["question"]))
+        self.assertNotIn("explanation", state["question"])
         self.assertEqual(self.answer(1).status_code, 409)
+        quiz_detail = self.client.get(f"/api/quizzes/{self.session['quiz_id']}").json()
+        self.assertEqual(quiz_detail["questions"][0]["explanation"], "Explanation for 3 points.")
         first = self.answer(0).json()
         self.assertEqual((first["score"], first["awarded_points"]), (3, 3))
+        self.assertEqual(first["explanation"], "Explanation for 3 points.")
         database.configure_database(self.database)
         with TestClient(app) as reconnected:
             resumed = reconnected.get(
@@ -87,6 +92,7 @@ class GameplayTests(unittest.TestCase):
         last = self.answer(1, correct=False).json()
         self.assertEqual((last["score"], last["answered_count"], last["completed"]), (3, 2, True))
         self.assertFalse(last["is_correct"])
+        self.assertIsNone(last["explanation"])
         result = self.client.get(
             self.participant_base + "/result", headers=self.headers
         ).json()
@@ -312,14 +318,15 @@ class UpgradeTests(unittest.TestCase):
                            (quiz_id, session_id, participant_id, question_id, option_id, awarded_points)
                            VALUES (1, 1, 1, 1, 1, 1);"""
                 )
-            self.assertEqual(migrate(path), 3)
-            self.assertEqual(migrate(path), 3)
+            self.assertEqual(migrate(path), 4)
+            self.assertEqual(migrate(path), 4)
             with closing(sqlite3.connect(path)) as conn:
                 self.assertEqual(conn.execute("SELECT awarded_points FROM answers").fetchall(), [(1,)])
                 self.assertEqual(conn.execute("SELECT display_name, token_hash FROM participants").fetchall(),
                                  [("Old", None)])
                 self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
                 self.assertEqual(conn.execute("SELECT started_at FROM game_sessions").fetchall(), [(None,)])
+                self.assertEqual(conn.execute("SELECT explanation FROM questions").fetchall(), [("",)])
 
 
 if __name__ == "__main__":
